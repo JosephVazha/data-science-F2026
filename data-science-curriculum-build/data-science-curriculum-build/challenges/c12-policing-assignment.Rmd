@@ -311,19 +311,40 @@ By default `glm` uses the first factor level present as the reference level. The
 
 ```{r q7-task}
 ## TODO: Re-fit the logistic regression, but set "white" as the reference
-## level for subject_race
+## levglm(
+fit_q7 <-
+  glm(
+    formula = arrest_made ~ subject_age + subject_race + subject_sex,
+    data = df_data %>%
+      filter(
+        !is.na(arrest_made),
+        subject_race %in% c("white", "black", "hispanic")
+      ) %>% 
+      mutate(
+        subject_race = factor(
+          subject_race,
+          levels = c("white", "black", "hispanic")
+        ),
+      ),
+    family = "binomial"
+  )
 
 fit_q7 %>% tidy()
 ```
 
 **Observations**:
 
-- Which `subject_race` level has the highest probability of being arrested, according to this model? Which has the lowest probability?
-  - (Your response here)
+- Which `subject_race` level has the highest probability of being arrested, according to this model?
+  - Hispanic
+-  Which has the lowest probability?
+  - White
 - What could explain this difference in probabilities of arrest across race? List **multiple** possibilities.
-  - (Your response here)
+  - Racism from police officers
+  - Race imbalance in highly policed neighborhoods
+  - Differing levels of trust in police officers from different racial communities
+  - Cultural differences between subjects
 - Look at the set of variables in the dataset; do any of the columns relate to a potential explanation you listed?
-  - (Your response here)
+  - Posession of contraband weapons
 
 One way we can explain differential arrest rates is to include some measure indicating the presence of an arrestable offense. We'll do this in a particular way in the next task.
 
@@ -332,21 +353,74 @@ One way we can explain differential arrest rates is to include some measure indi
 ```{r q8-task}
 ## TODO: Repeat the modeling above, but control for whether contraband was found
 ## during the police stop
+fit_q8 <-
+  glm(
+    formula = arrest_made ~ subject_age + subject_race + subject_sex + contraband_found,
+    data = df_data %>%
+      filter(
+        !is.na(arrest_made),
+        !is.na(contraband_found),
+        subject_race %in% c("white", "black", "hispanic")
+      ) %>% 
+      mutate(
+        subject_race = factor(
+          subject_race,
+          levels = c("white", "black", "hispanic")
+        )
+      ),
+    family = "binomial"
+  )
+
 fit_q8 %>% tidy()
 ```
 
 **Observations**:
 
 - How does controlling for found contraband affect the `subject_race` terms in the model?
-  - (Your response here)
-- What does the *finding of contraband* tell us about the stop? What does it *not* tell us about the stop?
-  - (Your response here)
+  - the race coefficiencts got much smaller
+- What does the *finding of contraband* tell us about the stop?
+  - The contraband was recorded as found during a stop
+- What does it *not* tell us about the stop?
+  - Whether the stop/potential search was justified
+
+  - Why the stop happened
 
 ### **q9** Go deeper: Pose at least one more question about the data and fit at least one more model in support of answering that question.
 
+**Quesiton**:
+
+- What if we were to look specifically at weapons contraband
+
+```{r q9-task}
+## TODO: Repeat the modeling above, but instead of making a model for arrests, making a model for frisked
+fit_q8 <-
+  glm(
+    formula = frisk_performed ~ subject_age + subject_race + subject_sex,
+    data = df_data %>%
+      filter(
+        !is.na(arrest_made),
+        !is.na(contraband_found),
+        subject_race %in% c("white", "black", "hispanic")
+      ) %>% 
+      mutate(
+        subject_race = factor(
+          subject_race,
+          levels = c("white", "black", "hispanic")
+        )
+      ),
+    family = "binomial"
+  )
+
+fit_q8 %>% tidy()
+
+
+
+```
+
 **Observations**:
 
-- Document your question and findings
+- There doesnt seem to be a super strong relation between race / age and whether the subject was frisked at a stop
+- It seems that women were less likely to be frisked at a stop than men
 
 ## Further Reading
 
