@@ -478,13 +478,13 @@ df_data %>%
     indicating a wider range of potential values
   - 2-3 person families consistently seem to have a lower estimates fro
     median household income than larger families. Larger families seem
-    to have a larger estimates median income, althought he condifence
-    interval is larger, indicating a wider range of potential valeus
+    to have a larger estimates median income, although the confidence
+    interval is larger, indicating a wider range of potential values
   - We have no way of knowing that the actual median income is in these
-    counties,a s these are just estimates
+    counties, as these are just estimates
 - Can you confidently distinguish between household incomes in Suffolk
   county? Why or why not?
-  - So, because the confidence intervals overlap
+  - No, because the confidence intervals overlap
 - Which counties have the widest confidence intervals?
   - Nantucket, Dukes, Berkshire, and Hampshire
 
@@ -502,11 +502,12 @@ df_data %>%
   ggplot(aes(x = population_estimate, y = income_SE, color = category)) +
   geom_point(alpha = 0.7, size = 2) +
   geom_smooth(method = "lm", se = FALSE) +
+  scale_y_log10() +
   scale_x_log10() +
   labs(
     title = "Standard Error vs. Population",
     x = "Population (log scale)",
-    y = "Income Standard Error",
+    y = "Income Standard Error (log scale)",
     color = "Family Size"
   ) +
   theme_minimal()
@@ -527,13 +528,13 @@ df_data %>%
 - What *overall* trend do you see between `SE` and population? Why might
   this trend exist?
   - (Generally the SE goes down with a larger population. This is
-    potentially because larger counties tned to have alrger survey
-    sample sixes, which produces mroe accurate estimates of median
+    potentially because larger counties tend to have larger survey
+    sample sizes, which produces more accurate estimates of median
     household income
   - They are less sensitive to random sampling variation
 - What does this *overall* trend tell you about the relative ease of
   studying small vs large counties?
-  - It is likely much easier to predict overall trens about alrge
+  - It is likely much easier to predict overall trends about large
     counties, since there is more data to work off of and outliers do
     not cause as much of an impact
 
@@ -588,21 +589,21 @@ df_data %>%
 **Observations**:
 
 - As I expected, counties closer to the tech hub of Silicon value tended
-  to have median higher income. Marin county is notoriously a walthy
+  to have median higher income. Marin county is notoriously a wealthy
   county inn NorCal. San Mateo & Santa Clara are right in the middle of
   silicon Valley with an extremely high cost of living and lots of tech
   jobs
 - I did not immediately expect such high standard deviations, though
   this makes sense with what I know given the extreme income disparity
-  in some areas, San Benandino for e
-- We can still see 2/3 person families have lower median income. Perhaps
-  there are other variables at paly here such as age. Younger couples
-  ahve less money and likely wont have kids yet. Would be itneresting to
-  see how age factors into this.
-- I wonder how many families of each size our there. This graph treats
+  in some areas, San Benandino for example
+- We can still see 2-3 person families tend to have lower median income
+  compared to larger families. Perhaps there are other variables at play
+  here such as age. Younger couples have less money and likely wont have
+  kids yet. Would be interesting to see how age factors into this.
+- I wonder how many families of each size are there. This graph treats
   them as equally separate groups, but we have no way of knowing how
-  prevalent families of 2 are comapred to families of 6. I wonder if
-  this also contributes to the larger confidenc eintervals
+  prevalent families of 2 are compared to families of 6. I wonder if
+  this also contributes to the larger confidence intervals
 
 Ideas:
 
