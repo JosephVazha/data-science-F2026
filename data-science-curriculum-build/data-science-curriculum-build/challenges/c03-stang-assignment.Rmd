@@ -77,7 +77,8 @@ df_stang_long <- df_stang %>%
     names_sep = "_"
   ) %>%
   mutate(angle = as.integer(angle)) %>%
-  filter(E > 0, nu > 0)
+  filter(E >= 0, nu >= 0)
+#is it supposed to jsut be not equal to -1??
 ```
 
 Use the following tests to check your work.
@@ -177,7 +178,8 @@ ggplot(df_stang_long, aes(x = factor(angle), y = E)) +
 
 **Observations**:
 
-- The values seem relatively similar but show some variation.
+- The median values seem for youngs Modulus relatively similar but show some variation across testing angle.
+- There is much less difference between the 1st and 3rd quartiles for the value of youngs modulus from a 45 degree testing angle compared to the values of youngs modulus obtained for a testing angle of 0 degrees, even though the range is similar to the range for values of youngs modulus for a testing angle of 0 degrees
 
 ### **q4** Consider the following statement:
 
