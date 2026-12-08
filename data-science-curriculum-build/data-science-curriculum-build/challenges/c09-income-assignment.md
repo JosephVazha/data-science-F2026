@@ -596,12 +596,13 @@ df_data %>%
 - I did not immediately expect such high standard deviations, though
   this makes sense with what I know given the extreme income disparity
   in some areas, San Benandino for example
-- We can still see 2person families tend to have less median income
-  compared to larger families, such as in Marin, Santa Clara, and Solano
-  County. This is especially prevalent in the top half of the graph.
-  Perhaps there are other variables at play here such as age. Younger
-  couples have less money and likely wont have kids yet. Would be
-  interesting to see how age factors into this.
+- We can still see 2 person families tend to have less median income
+  compared to larger families, especially in the top of graph.
+  Specifically, this is true in first nine countys from the top of graph
+  from Marin County to Orange county. Perhaps there are other variables
+  at play here such as age. Younger couples have less money and likely
+  wont have kids yet. Would be interesting to see how age factors into
+  this.
 - I wonder how many families of each size are there. This graph treats
   them as equally separate groups, but we have no way of knowing how
   prevalent families of 2 are compared to families of 6. I wonder if
