@@ -167,7 +167,7 @@ To check your results, this is Table `B01003`.
 ## TASK: Load the census bureau data with the following tibble name.
 
 q1 <- read_csv(
-  "data/ACSDT5Y2018.B01003-Data.csv",
+  "data/ACSDT5Y2018.B01003_2026-12-08T182656/ACSDT5Y2018.B01003-Data-attempt1.csv",
   skip = 1,
   col_names = c(
     "id",
@@ -401,7 +401,21 @@ df_normalized <- df_data %>%
     cases_per100k = cases / population * 100000,
     deaths_per100k = deaths / population * 100000
   )
+
+glimpse(df_normalized)
 ```
+
+    ## Rows: 2,502,832
+    ## Columns: 9
+    ## $ date           <date> 2020-01-21, 2020-01-22, 2020-01-23, 2020-01-24, 2020-0…
+    ## $ county         <chr> "Snohomish", "Snohomish", "Snohomish", "Cook", "Snohomi…
+    ## $ state          <chr> "Washington", "Washington", "Washington", "Illinois", "…
+    ## $ fips           <chr> "53061", "53061", "53061", "17031", "53061", "06059", "…
+    ## $ cases          <dbl> 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1…
+    ## $ deaths         <dbl> 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…
+    ## $ population     <dbl> 786620, 786620, 786620, 5223719, 786620, 3164182, 52237…
+    ## $ cases_per100k  <dbl> 0.12712619, 0.12712619, 0.12712619, 0.01914345, 0.12712…
+    ## $ deaths_per100k <dbl> 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…
 
 You may use the following test to check your work.
 
@@ -523,6 +537,10 @@ df_normalized %>%
     is.finite(deaths_per100k),
     population > 0
   ) %>%
+  group_by(fips, state, county) %>%
+  slice_max(date, n = 1, with_ties = FALSE) %>%
+  ungroup() %>%
+
   summarise(
     mean_cases = mean(cases_per100k),
     sd_cases = sd(cases_per100k),
@@ -534,12 +552,14 @@ df_normalized %>%
     ## # A tibble: 1 × 4
     ##   mean_cases sd_cases mean_deaths sd_deaths
     ##        <dbl>    <dbl>       <dbl>     <dbl>
-    ## 1     10094.    8484.        174.      159.
+    ## 1     24967.    6174.        375.      160.
 
 - Which rows did you pick?
-  - Rows that sure they had a value (not N/A)
-  - Rows that had finite values (not infinite)
-  - Had a positive population
+  - The latest available row for each county
+    - Data is daily and cumulative, so including all dates would
+      repeatedly count counties’ accumulating totals
+  - Rows that had non-missing and finite case and death rates
+  - Rows that had a positive population
 - Why?
   - These are relatively loose requirements that make sure that the data
     we are using to come up with these numbers is at least somewhat
@@ -557,39 +577,83 @@ you found in q6. Note any observations.
 ## TASK: Find the top 10 max cases_per100k counties; report populations as well
 
 ## TASK: Find the top 10 deaths_per100k counties; report populations as well
-
-top_cases <- df_normalized %>%
-  filter(!is.na(cases_per100k), population > 0) %>%
-  arrange(desc(cases_per100k)) %>%
-  select(
-    date, county, state, population, cases, cases_per100k
+county_max_cases <- df_normalized %>%
+  filter(
+    !is.na(cases_per100k),
+    is.finite(cases_per100k),
+    population > 0
   ) %>%
+  group_by(fips, state, county) %>%
+  slice_max(cases_per100k, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+top_cases <- county_max_cases %>%
+  arrange(desc(cases_per100k)) %>%
+  select(date, county, state, population, cases, cases_per100k) %>%
   slice_head(n = 10)
 
 top_cases
 ```
 
     ## # A tibble: 10 × 6
-    ##    date       county state population cases cases_per100k
-    ##    <date>     <chr>  <chr>      <dbl> <dbl>         <dbl>
-    ##  1 2022-05-12 Loving Texas        102   196       192157.
-    ##  2 2022-05-13 Loving Texas        102   196       192157.
-    ##  3 2022-05-09 Loving Texas        102   195       191176.
-    ##  4 2022-05-10 Loving Texas        102   195       191176.
-    ##  5 2022-05-11 Loving Texas        102   195       191176.
-    ##  6 2022-05-08 Loving Texas        102   194       190196.
-    ##  7 2022-05-07 Loving Texas        102   192       188235.
-    ##  8 2022-05-05 Loving Texas        102   191       187255.
-    ##  9 2022-05-06 Loving Texas        102   191       187255.
-    ## 10 2022-05-04 Loving Texas        102   190       186275.
+    ##    date       county                   state      population cases cases_per100k
+    ##    <date>     <chr>                    <chr>           <dbl> <dbl>         <dbl>
+    ##  1 2022-05-12 Loving                   Texas             102   196       192157.
+    ##  2 2022-05-11 Chattahoochee            Georgia         10767  7486        69527.
+    ##  3 2022-05-11 Nome Census Area         Alaska           9925  6245        62922.
+    ##  4 2022-05-11 Northwest Arctic Borough Alaska           7734  4837        62542.
+    ##  5 2022-05-13 Crowley                  Colorado         5630  3347        59449.
+    ##  6 2022-05-11 Bethel Census Area       Alaska          18040 10362        57439.
+    ##  7 2022-03-30 Dewey                    South Dak…       5779  3139        54317.
+    ##  8 2022-05-12 Dimmit                   Texas           10663  5760        54019.
+    ##  9 2022-05-12 Jim Hogg                 Texas            5282  2648        50133.
+    ## 10 2022-05-11 Kusilvak Census Area     Alaska           8198  4084        49817.
+
+``` r
+county_max_deaths <- df_normalized %>%
+  filter(
+    !is.na(deaths_per100k),
+    is.finite(deaths_per100k),
+    population > 0
+  ) %>%
+  group_by(fips, state, county) %>%
+  slice_max(deaths_per100k, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+top_deaths <- county_max_deaths %>%
+  arrange(desc(deaths_per100k)) %>%
+  select(date, county, state, population, deaths, deaths_per100k) %>%
+  slice_head(n = 10)
+
+top_deaths
+```
+
+    ## # A tibble: 10 × 6
+    ##    date       county            state        population deaths deaths_per100k
+    ##    <date>     <chr>             <chr>             <dbl>  <dbl>          <dbl>
+    ##  1 2022-02-19 McMullen          Texas               662      9          1360.
+    ##  2 2022-04-27 Galax city        Virginia           6638     78          1175.
+    ##  3 2022-03-10 Motley            Texas              1156     13          1125.
+    ##  4 2022-04-20 Hancock           Georgia            8535     90          1054.
+    ##  5 2022-04-19 Emporia city      Virginia           5381     55          1022.
+    ##  6 2022-04-27 Towns             Georgia           11417    116          1016.
+    ##  7 2022-02-14 Jerauld           South Dakota       2029     20           986.
+    ##  8 2022-03-04 Loving            Texas               102      1           980.
+    ##  9 2022-02-03 Robertson         Kentucky           2143     21           980.
+    ## 10 2022-05-05 Martinsville city Virginia          13101    124           946.
 
 **Observations**:
 
-- (Note your observations here!)
+- There seemed to be a large overlap in the states (Texas, Georgia,
+  SOuth Dakota) for the counties with the deaths and for the counties
+  with the most cases
 - When did these “largest values” occur?
-  - The largest values occured in early May in Loving Texas, with about
-    190,000 cases per 100k people. However, this seems quite strange
-    since there should only be a maximum of 100k cases per 100k people.
+  - The largest cases values occured in early May in Loving Texas, with
+    about 190,000 cases per 100k people. However, this seems quite
+    strange since there should only be a maximum of 100k cases per 100k
+    people.
+  - The largest deaths per 100k occured on 2/19/2022 in McMullen Texas,
+    with about 1360 deaths per 100k
 
 ## Self-directed EDA
 

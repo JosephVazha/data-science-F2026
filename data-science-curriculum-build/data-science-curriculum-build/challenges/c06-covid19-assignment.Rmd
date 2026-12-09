@@ -90,7 +90,7 @@ That's the high-level view; now let's dig into the details.
 ## TASK: Load the census bureau data with the following tibble name.
 
 q1 <- read_csv(
-  "data/ACSDT5Y2018.B01003-Data.csv",
+  "data/ACSDT5Y2018.B01003_2026-12-08T182656/ACSDT5Y2018.B01003-Data-attempt1.csv",
   skip = 1,
   col_names = c(
     "id",
@@ -249,6 +249,8 @@ df_normalized <- df_data %>%
     cases_per100k = cases / population * 100000,
     deaths_per100k = deaths / population * 100000
   )
+
+glimpse(df_normalized)
 ```
 
 You may use the following test to check your work.
@@ -326,6 +328,10 @@ df_normalized %>%
     is.finite(deaths_per100k),
     population > 0
   ) %>%
+  group_by(fips, state, county) %>%
+  slice_max(date, n = 1, with_ties = FALSE) %>%
+  ungroup() %>%
+
   summarise(
     mean_cases = mean(cases_per100k),
     sd_cases = sd(cases_per100k),
@@ -335,9 +341,10 @@ df_normalized %>%
 ```
 
 - Which rows did you pick?
-  - Rows that sure they had a value (not N/A)
-  - Rows that had finite values (not infinite)
-  - Had a positive population
+  - The latest available row for each county
+    - Data is daily and cumulative, so including all dates would repeatedly count counties’ accumulating totals
+  - Rows that had non-missing and finite case and death rates
+  - Rows that had a positive population
 - Why?
   - These are relatively loose requirements that make sure that the data we are using to come up with these numbers is at least somewhat valid. It doesnt make sense to had a negative population, and it's only useful if the number of cases is finite and quantifiable.
 
@@ -349,23 +356,47 @@ Find the top 10 counties in terms of `cases_per100k`, and the top 10 in terms of
 ## TASK: Find the top 10 max cases_per100k counties; report populations as well
 
 ## TASK: Find the top 10 deaths_per100k counties; report populations as well
-
-top_cases <- df_normalized %>%
-  filter(!is.na(cases_per100k), population > 0) %>%
-  arrange(desc(cases_per100k)) %>%
-  select(
-    date, county, state, population, cases, cases_per100k
+county_max_cases <- df_normalized %>%
+  filter(
+    !is.na(cases_per100k),
+    is.finite(cases_per100k),
+    population > 0
   ) %>%
+  group_by(fips, state, county) %>%
+  slice_max(cases_per100k, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+top_cases <- county_max_cases %>%
+  arrange(desc(cases_per100k)) %>%
+  select(date, county, state, population, cases, cases_per100k) %>%
   slice_head(n = 10)
 
 top_cases
+
+county_max_deaths <- df_normalized %>%
+  filter(
+    !is.na(deaths_per100k),
+    is.finite(deaths_per100k),
+    population > 0
+  ) %>%
+  group_by(fips, state, county) %>%
+  slice_max(deaths_per100k, n = 1, with_ties = FALSE) %>%
+  ungroup()
+
+top_deaths <- county_max_deaths %>%
+  arrange(desc(deaths_per100k)) %>%
+  select(date, county, state, population, deaths, deaths_per100k) %>%
+  slice_head(n = 10)
+
+top_deaths
 ```
 
 **Observations**:
 
-- (Note your observations here!)
+- There seemed to be a large overlap in the states (Texas, Georgia, SOuth Dakota) for the counties with the deaths and for the counties with the most cases
 - When did these "largest values" occur?
-  - The largest values occured in early May in Loving Texas, with about 190,000 cases per 100k people. However, this seems quite strange since there should only be a maximum of 100k cases per 100k people.
+  - The largest cases values occured in early May in Loving Texas, with about 190,000 cases per 100k people. However, this seems quite strange since there should only be a maximum of 100k cases per 100k people.
+  - The largest deaths per 100k occured on 2/19/2022 in McMullen Texas, with about 1360 deaths per 100k
 
 ## Self-directed EDA
 
@@ -512,27 +543,7 @@ It seems like there isnt really a super strong trend between population density 
 
 These data get a little busy, so it's helpful to know a few `ggplot` tricks to help with the visualization. Here's an example focused on Massachusetts.
 
-```{# {r ma-example}
-#Gives error from deprecated funcs
-# ## NOTE: No need to change this; just an example
-# df_normalized %>%
-#   filter(
-#     state == "Massachusetts", # Focus on Mass only
-#     !is.na(fips), # fct_reorder2 can choke with missing data
-#   ) %>%
-# 
-#   ggplot(
-#     aes(date, cases_per100k, color = fct_reorder2(county, date, cases_per100k))
-#   ) +
-#   geom_line() +
-#   scale_y_log10(labels = scales::label_number_si()) +
-#   scale_color_discrete(name = "County") +
-#   theme_minimal() +
-#   labs(
-#     x = "Date",
-#     y = "Cases (per 100,000 persons)"
-#   )
-```
+`{# {r ma-example} #Gives error from deprecated funcs # ## NOTE: No need to change this; just an example # df_normalized %>% #   filter( #     state == "Massachusetts", # Focus on Mass only #     !is.na(fips), # fct_reorder2 can choke with missing data #   ) %>% #  #   ggplot( #     aes(date, cases_per100k, color = fct_reorder2(county, date, cases_per100k)) #   ) + #   geom_line() + #   scale_y_log10(labels = scales::label_number_si()) + #   scale_color_discrete(name = "County") + #   theme_minimal() + #   labs( #     x = "Date", #     y = "Cases (per 100,000 persons)" #   )`
 
 *Tricks*:
 
