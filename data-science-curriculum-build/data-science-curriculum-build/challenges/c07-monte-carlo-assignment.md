@@ -327,7 +327,7 @@ df_q3
 ```
 
     ##   pi_est
-    ## 1   3.36
+    ## 1   3.28
 
 Use the following to check that you’ve used the correct variable names.
 (NB. This does not check correctness.)
@@ -404,10 +404,16 @@ df_q4 %>%
 
 ![](c07-monte-carlo-assignment_files/figure-gfm/q4-task-1.png)<!-- -->
 
-*Observations*
+*Observations:*
+
+- The values tend to concentrate around 3.35, which is not exactly
+  around the true value of ~3.14
+
+- This is a unimodal distribution of pi estimates
 
 - What is a range of plausible values, based on the sampling
   distribution you’ve generated?
+
   - Based on the sampling distribution, this can give us any value
     between roughly 2.9 and 3.8 when estimating the value of pi.
 
@@ -437,7 +443,7 @@ df_q5
     ## # A tibble: 1 × 2
     ##   pi_lo pi_up
     ##   <dbl> <dbl>
-    ## 1  3.08  3.64
+    ## 1  2.96  3.56
 
 ### **q6** CLT confidence interval
 
@@ -464,7 +470,7 @@ df_q1 %>%
 ```
 
     ##   pi_est        se    pi_lo    pi_up
-    ## 1   3.36 0.1473812 3.071138 3.648862
+    ## 1   3.28 0.1544492 2.977285 3.582715
 
 **Observations**:
 
@@ -472,7 +478,11 @@ df_q1 %>%
   - (Bootstrap CI: yes or no?) Yes
   - (CLT CI: yes or no?) Yes
 - How closely do your bootstrap CI and CLT CI agree?
-  - Both confidence interfvals are extremely close to each other.
+  - Both confidence interfvals are extremely close to each other. For
+    the lower bound with n =1000 for the bootstrap CI, there is a
+    difference of only \|3.12-3.118651 \|= 0.001349. For the upper bound
+    with n =1000 for the bootstrap CI, there is a difference of only
+    \|3.641-3.681349\| = 0.040349.
 - Comment on the width of your CI(s). Would your estimate of $\pi$ be
   good enough for roughly estimating an area (e.g., to buy enough paint
   for an art project)? Would your estimate of $\pi$ be good enough for

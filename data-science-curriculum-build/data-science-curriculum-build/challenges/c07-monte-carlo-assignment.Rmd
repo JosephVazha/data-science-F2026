@@ -264,9 +264,14 @@ df_q4 %>%
   geom_histogram()
 ```
 
-*Observations*
+*Observations:*
+
+- The values tend to concentrate around 3.35, which is not exactly around the true value of \~3.14
+
+- This is a unimodal distribution of pi estimates
 
 - What is a range of plausible values, based on the sampling distribution you've generated?
+
   - Based on the sampling distribution, this can give us any value between roughly 2.9 and 3.8 when estimating the value of pi.
 
 ### **q5** Bootstrap percentile confidence interval
@@ -315,7 +320,7 @@ df_q1 %>%
   - (Bootstrap CI: yes or no?) Yes
   - (CLT CI: yes or no?) Yes
 - How closely do your bootstrap CI and CLT CI agree?
-  - Both confidence interfvals are extremely close to each other.
+  - Both confidence interfvals are extremely close to each other. For the lower bound with n =1000 for the bootstrap CI, there is a difference of only \|3.12-3.118651 \|= 0.001349. For the upper bound with n =1000 for the bootstrap CI, there is a difference of only \|3.641-3.681349\| = 0.040349.
 - Comment on the width of your CI(s). Would your estimate of $\pi$ be good enough for roughly estimating an area (e.g., to buy enough paint for an art project)? Would your estimate of $\pi$ be good enough for precisely calculating a trajectory (e.g., sending a rocket into orbit)?
   - (Good enough as a rough estimate?) The confidence intervals could be good enough as a rough estimate, depending on the situation.
   - (Good enough as a precise estimate?) The confidence intervals are not good enough as a precise estimate
