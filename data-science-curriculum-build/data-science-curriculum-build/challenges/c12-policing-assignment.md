@@ -309,6 +309,13 @@ unique(df_data$raw_Race)
   - Black
   - Asian/Pacific Islander
 - What is the difference between the two sets?
+  - capitalization and wording differences
+  - Unknwon and other are only in subject race
+  - raw race is more specifc than asian/pacific islander
+    - classified into asian/pacific islander into 2 subsategories
+      - (middle eastern or east idian
+      - asian or pacific islander
+    - race race included american indian or alaskan native explicity
 
 ### **q4** Check whether `subject_race` and `raw_Race` match for a large fraction of cases. Which of the two hypotheses above is most likely, based on your results?
 
@@ -396,6 +403,21 @@ Between the two hypotheses:
 which is most plausible, based on your results?
 
 - It seems like race_Raw is an unprocessed version of subject race
+  - ## when mapping the raw race label to valid subject race labels assuming these referred to the same person (the subject), they seemed to match based on the the following categorization:
+
+    | Raw_Label                                   | Subject Label          |
+    |---------------------------------------------|------------------------|
+    | White                                       | white                  |
+    | Hispanic                                    | hispanic               |
+    | Black                                       | black                  |
+    | Asian or Pacific Islander                   | asian/pacific islander |
+    | Middle Eastern or East Indian (South Asian) | asin/pacific islander  |
+    | American Indian or Alaskan Native           | other                  |
+    |                                             |                        |
+
+  - If we were to map raw labels to subject labels, The only rows that
+    dont map are all unkown/missing/unmapped, so its unlikely these
+    refer to different people
 
 ## Vis
 
@@ -435,7 +457,7 @@ racerates <- df_data %>%
 
 ggplot(agerates, aes(x = subject_age, y = arrest_rate)) +
   geom_point() +
-  geom_smooth() +
+  geom_line() +
   labs (
     x = "Age",
     y = "Arrest Rate",
@@ -443,8 +465,6 @@ ggplot(agerates, aes(x = subject_age, y = arrest_rate)) +
   ) + 
   theme_minimal()
 ```
-
-    ## `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
 
 ![](c12-policing-assignment_files/figure-gfm/unnamed-chunk-2-1.png)<!-- -->
 
@@ -597,6 +617,10 @@ fit_q7 %>% tidy()
   - Differing levels of trust in police officers from different racial
     communities
   - Cultural differences between subjects
+  - Differing probabilities of getting searched for each race after
+    getting stopped
+    - Can lead to different probabilities of getting caught with
+      contraband
 - Look at the set of variables in the dataset; do any of the columns
   relate to a potential explanation you listed?
   - Posession of contraband weapons
