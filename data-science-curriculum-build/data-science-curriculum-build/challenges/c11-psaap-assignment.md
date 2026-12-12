@@ -182,9 +182,17 @@ df_psaap
     ## # ℹ 10 more variables: rho_p <dbl>, d_p <dbl>, C_pv <dbl>, h <dbl>, I_0 <dbl>,
     ## #   eps_p <dbl>, avg_q <dbl>, avg_T <dbl>, rms_T <dbl>, T_norm <dbl>
 
+``` r
+unique(df_psaap$x)
+```
+
+    ## [1] 0.25 0.50 0.75 1.00
+
 **Observations**:
 
-- (Take notes here!)
+- There are 22 columns and 140 rows worth of data
+- The data is all in double form
+- The x values are all 0.25, 0.50, 0.75 or 1
 
 The important variables in this dataset are:
 
@@ -454,19 +462,21 @@ df_psaap %>%
   - For T_f: 38.94
 - How do these standard deviations relate to the regression coefficients
   for `x` and `T_f`?
-  - Because standard deviations describe how much the data varies in
-    df_psaap, it can either be a large standard ddeviation can indicate
-    a strong predictor if T_norm varies with it according it its
-    standard deviation or a weak predictor if it does not. It is much
-    harder to determine the coefficient for x, since the standard
-    deviation is much lower. A predictors standard deviation doesn’t
-    tell you whether it is a strong predictor however
+  - The regression coefficiencts describe the slope of the linear model,
+    or the estimated change in T_norm foe a one-unit increase in x or
+    T_F
+  - By multiplying each regression coefficient with their corresponding
+    standard deviations, it gives us a an estimated change in T_norm for
+    a one-standard-deviation increase
 - Note that literally *all* of the inputs above have *some* effect on
   the output `T_norm`; so they are all “significant” in that sense. What
   does this tell us about the limitations of statistical significance
   for interpreting regression coefficients?
-  - Dependent on your p-value, wehther or not you consider it
-    significant
+  - A predictor can have an effect on T_norm but still be statistically
+    non-significant if the data doesnt estimate that impact precisely
+    enough to distinguish it from 0
+  - This can occur from noisy measurements, limited data, or predictors
+    that are dependent on each other (not independent)
 
 ## Contrasting CI and PI
 
@@ -682,18 +692,24 @@ pr_level <- 0.8
 #        use the validation data to check your uncertainty estimates, and 
 #        make a recommendation on a *dependable range* of values for T_norm
 #        at the point `df_design`
-fit_q6 <- lm(
-  T_norm ~ . - x - L - W - U_0,
-  data = df_psaap
-)
+fit_q6 <- 
+  df_train %>%
+  lm(formula = T_norm ~ x + L + W + U_0)
 
-df_q6 <- df_psaap %>%
-  mutate(
-    x = 1.0,
-    L = 0.2,
-    W = 0.04,
-    U_0 = 1.0
-  ) %>%
+fit_q6 %>% tidy()     
+```
+
+    ## # A tibble: 5 × 5
+    ##   term        estimate std.error statistic  p.value
+    ##   <chr>          <dbl>     <dbl>     <dbl>    <dbl>
+    ## 1 (Intercept)    2.08      0.455      4.58 1.80e- 5
+    ## 2 x              1.02      0.116      8.80 3.57e-13
+    ## 3 L              4.06      1.53       2.66 9.52e- 3
+    ## 4 W            -37.8       6.09      -6.21 2.74e- 8
+    ## 5 U_0           -0.525     0.117     -4.47 2.74e- 5
+
+``` r
+df_q6_validate <- df_validate %>%
   add_uncertainties(
     fit_q6,
     interval = "prediction",
@@ -701,25 +717,36 @@ df_q6 <- df_psaap %>%
     prefix = "pi"
   )
 
-df_q6 %>%
-  summarise(
-    coverage = mean(T_norm >= pi_lwr & T_norm <= pi_upr),
-    Lower_Bound = min(pi_lwr),
-    Upper_Bound = max(pi_upr)
+df_q6_validate %>% 
+    summarise(
+      coverage = mean(T_norm >= pi_lwr & T_norm <= pi_upr, na.rm = TRUE),
+      Lower_Bound = min(pi_lwr),
+      Upper_Bound = max(pi_upr)
   )
 ```
 
     ## # A tibble: 1 × 3
     ##   coverage Lower_Bound Upper_Bound
     ##      <dbl>       <dbl>       <dbl>
-    ## 1    0.893      0.0103        2.18
+    ## 1    0.933      -0.407        1.94
+
+``` r
+df_design %>%
+  add_uncertainties(fit_q6, interval = "prediction", level = pr_level, prefix = "pi")
+```
+
+    ## # A tibble: 1 × 7
+    ##       x     L     W   U_0 pi_fit pi_lwr pi_upr
+    ##   <dbl> <dbl> <dbl> <dbl>  <dbl>  <dbl>  <dbl>
+    ## 1     1   0.2  0.04     1   1.88   1.46   2.30
 
 **Recommendation**:
 
 - How much do you trust your model? Why?
-  - We trust our model reasonably well
-  - Coverage = Number of observations within the predicted interval is
-    80%
+  - We trust our model reasonably well - only includes x, L, W, and U_0
+    so that other fluctuating variables are not represented
+  - Coverage = Number of observations within the predicted interval on
+    the validation dataset is 93.3%
 - What kind of interval—confidence or prediction—would you use for this
   task, and why?
   - Predication interval
@@ -731,10 +758,11 @@ df_q6 %>%
   predict? (NB. Make sure to calculate your intervals *based on the
   validation data*; don’t just use one single interval!) How does this
   compare with `pr_level`?
-  - 89.2%
+  - 93.3%, which was higher than the probability level the customer
+    wanted by ~13.3%
 - What interval for `T_norm` would you recommend the design team to plan
   around?
-  - \[0.01, 2.175\]
+  - \[1.45, 2.296\] - the 80% prediction interval
 - Are there any other recommendations you would provide?
   - Safety margin
   - Safety mechanisms

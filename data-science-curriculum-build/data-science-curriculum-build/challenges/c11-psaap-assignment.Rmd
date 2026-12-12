@@ -22,7 +22,7 @@ Unlike exercises, **challenges will be graded**. The following rubrics define ho
 <!-- ------------------------- -->
 
 | Category | Needs Improvement | Satisfactory |
-|------------------|-----------------------------|-------------------------|
+|------------------------|------------------------|------------------------|
 | Effort | Some task **q**'s left unattempted | All task **q**'s attempted |
 | Observed | Did not document observations, or observations incorrect | Documented correct observations based on analysis |
 | Supported | Some observations not clearly supported by analysis | All observations clearly supported by analysis (table, graph, etc.) |
@@ -75,11 +75,14 @@ df_psaap <- read_csv(filename_psaap)
 ```{r q1-task}
 ## TODO: Perform your initial checks
 df_psaap
+unique(df_psaap$x)
 ```
 
 **Observations**:
 
-- (Take notes here!)
+- There are 22 columns and 140 rows worth of data
+- The data is all in double form
+- The x values are all 0.25, 0.50, 0.75 or 1
 
 The important variables in this dataset are:
 
@@ -245,9 +248,11 @@ df_psaap %>%
   - For x: 0.28
   - For T_f: 38.94
 - How do these standard deviations relate to the regression coefficients for `x` and `T_f`?
-  - Because standard deviations describe how much the data varies in df_psaap, it can either be a large standard ddeviation can indicate a strong predictor if T_norm varies with it according it its standard deviation or a weak predictor if it does not. It is much harder to determine the coefficient for x, since the standard deviation is much lower. A predictors standard deviation doesn't tell you whether it is a strong predictor however
+  - The regression coefficiencts describe the slope of the linear model, or the estimated change in T_norm foe a one-unit increase in x or T_F
+  - By multiplying each regression coefficient with their corresponding standard deviations, it gives us a an estimated change in T_norm for a one-standard-deviation increase
 - Note that literally *all* of the inputs above have *some* effect on the output `T_norm`; so they are all "significant" in that sense. What does this tell us about the limitations of statistical significance for interpreting regression coefficients?
-  - Dependent on your p-value, wehther or not you consider it significant
+  - A predictor can have an effect on T_norm but still be statistically non-significant if the data doesnt estimate that impact precisely enough to distinguish it from 0
+  - This can occur from noisy measurements, limited data, or predictors that are dependent on each other (not independent)
 
 ## Contrasting CI and PI
 
@@ -396,18 +401,13 @@ pr_level <- 0.8
 #        use the validation data to check your uncertainty estimates, and 
 #        make a recommendation on a *dependable range* of values for T_norm
 #        at the point `df_design`
-fit_q6 <- lm(
-  T_norm ~ . - x - L - W - U_0,
-  data = df_psaap
-)
+fit_q6 <- 
+  df_train %>%
+  lm(formula = T_norm ~ x + L + W + U_0)
 
-df_q6 <- df_psaap %>%
-  mutate(
-    x = 1.0,
-    L = 0.2,
-    W = 0.04,
-    U_0 = 1.0
-  ) %>%
+fit_q6 %>% tidy()     
+
+df_q6_validate <- df_validate %>%
   add_uncertainties(
     fit_q6,
     interval = "prediction",
@@ -415,27 +415,31 @@ df_q6 <- df_psaap %>%
     prefix = "pi"
   )
 
-df_q6 %>%
-  summarise(
-    coverage = mean(T_norm >= pi_lwr & T_norm <= pi_upr),
-    Lower_Bound = min(pi_lwr),
-    Upper_Bound = max(pi_upr)
+df_q6_validate %>% 
+    summarise(
+      coverage = mean(T_norm >= pi_lwr & T_norm <= pi_upr, na.rm = TRUE),
+      Lower_Bound = min(pi_lwr),
+      Upper_Bound = max(pi_upr)
   )
+
+df_design %>%
+  add_uncertainties(fit_q6, interval = "prediction", level = pr_level, prefix = "pi")
+
 ```
 
 **Recommendation**:
 
 - How much do you trust your model? Why?
-  - We trust our model reasonably well
-  - Coverage = Number of observations within the predicted interval is 80%
+  - We trust our model reasonably well - only includes x, L, W, and U_0 so that other fluctuating variables are not represented
+  - Coverage = Number of observations within the predicted interval on the validation dataset is 93.3%
 - What kind of interval---confidence or prediction---would you use for this task, and why?
   - Predication interval
     - team building around a single prototype to estimate range of T_norm vals
     - Accounts for uncertainty in estimated mean and natural variation inr esults
 - What fraction of validation cases lie within the intervals you predict? (NB. Make sure to calculate your intervals *based on the validation data*; don't just use one single interval!) How does this compare with `pr_level`?
-  - 89.2%
+  - 93.3%, which was higher than the probability level the customer wanted by \~13.3%
 - What interval for `T_norm` would you recommend the design team to plan around?
-  - [0.01, 2.175]
+  - [1.45, 2.296] - the 80% prediction interval
 - Are there any other recommendations you would provide?
   - Safety margin
   - Safety mechanisms
